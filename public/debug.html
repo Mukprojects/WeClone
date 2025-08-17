@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - File Sharing App</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .debug-info { background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 10px 0; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        pre { background: #f1f1f1; padding: 10px; border-radius: 5px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug File Sharing App</h1>
+        
+        <div class="debug-info">
+            <strong>Current URL:</strong> <span id="currentUrl"></span><br>
+            <strong>API Base:</strong> <span id="apiBase"></span>
+        </div>
+        
+        <button onclick="testHealth()">Test Health Endpoint</button>
+        <button onclick="testDebug()">Test Debug Endpoint</button>
+        <button onclick="testUpload()">Test File Upload</button>
+        
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin + '/api';
+        
+        document.getElementById('currentUrl').textContent = window.location.href;
+        document.getElementById('apiBase').textContent = API_BASE;
+        
+        async function testHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const result = await response.json();
+                showResult('Health Check', result);
+            } catch (error) {
+                showResult('Health Check Error', { error: error.message });
+            }
+        }
+        
+        async function testDebug() {
+            try {
+                const response = await fetch(`${API_BASE}/debug`);
+                const result = await response.json();
+                showResult('Debug Info', result);
+            } catch (error) {
+                showResult('Debug Error', { error: error.message });
+            }
+        }
+        
+        async function testUpload() {
+            try {
+                // Create a simple test file
+                const testContent = 'This is a test file for debugging';
+                const testFile = new Blob([testContent], { type: 'text/plain' });
+                
+                const formData = new FormData();
+                formData.append('file', testFile, 'test-debug.txt');
+                formData.append('senderEmail', 'debug@test.com');
+                
+                console.log('Testing upload to:', `${API_BASE}/files/upload`);
+                
+                const response = await fetch(`${API_BASE}/files/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                showResult('Upload Test', {
+                    status: response.status,
+                    success: result.success,
+                    downloadLink: result.data?.downloadLink,
+                    error: result.error,
+                    fullResult: result
+                });
+                
+            } catch (error) {
+                showResult('Upload Test Error', { error: error.message });
+            }
+        }
+        
+        function showResult(title, data) {
+            const resultsDiv = document.getElementById('results');
+            const resultHtml = `
+                <div style="margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px;">
+                    <h3>${title}</h3>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                </div>
+            `;
+            resultsDiv.innerHTML = resultHtml + resultsDiv.innerHTML;
+        }
+    </script>
+</body>
+</html>

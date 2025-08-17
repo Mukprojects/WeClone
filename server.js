@@ -21,7 +21,12 @@ const PORT = process.env.PORT || 3000;
 
 // Security middleware
 app.use(helmet());
-app.use(cors());
+app.use(cors({
+  origin: process.env.NODE_ENV === 'production' 
+    ? [process.env.APP_URL, /\.onrender\.com$/]
+    : true,
+  credentials: true
+}));
 
 // Rate limiting
 const limiter = rateLimit({
@@ -70,7 +75,23 @@ app.get('/api/health', (req, res) => {
   res.json({ 
     status: 'OK', 
     timestamp: new Date().toISOString(),
-    uptime: process.uptime()
+    uptime: process.uptime(),
+    environment: process.env.NODE_ENV,
+    appUrl: process.env.APP_URL,
+    host: req.get('host'),
+    protocol: req.protocol
+  });
+});
+
+// Debug endpoint to test URL generation
+app.get('/api/debug', (req, res) => {
+  const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+  res.json({
+    APP_URL: process.env.APP_URL,
+    requestHost: req.get('host'),
+    requestProtocol: req.protocol,
+    generatedBaseUrl: baseUrl,
+    sampleDownloadLink: `${baseUrl}/api/files/download/sample-uuid-123`
   });
 });
 

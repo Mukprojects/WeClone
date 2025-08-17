@@ -15,11 +15,13 @@ MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/file-sharing-app
 NODE_ENV=production
 PORT=10000
 JWT_SECRET=your-super-secret-jwt-key-change-this-in-production-make-it-long-and-random
-APP_URL=https://your-app-name.onrender.com
+APP_URL=https://your-actual-app-name.onrender.com
 FILE_EXPIRY_HOURS=24
 MAX_FILE_SIZE=100
 CLEANUP_INTERVAL_HOURS=1
 ```
+
+**IMPORTANT:** Replace `your-actual-app-name` with your real Render app name!
 
 ### Email Configuration (Ethereal for testing)
 ```

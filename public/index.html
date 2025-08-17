@@ -152,12 +152,16 @@
             if (receiverEmail) formData.append('receiverEmail', receiverEmail);
             
             try {
+                console.log('Uploading to:', `${API_BASE}/files/upload`);
+                
                 const response = await fetch(`${API_BASE}/files/upload`, {
                     method: 'POST',
                     body: formData
                 });
                 
+                console.log('Response status:', response.status);
                 const result = await response.json();
+                console.log('Upload result:', result);
                 
                 if (result.success) {
                     document.getElementById('fileInfo').innerHTML = `

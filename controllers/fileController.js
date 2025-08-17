@@ -35,8 +35,11 @@ class FileController {
 
       await fileRecord.save();
 
-      // Generate download link
-      const downloadLink = `${process.env.APP_URL}/api/files/download/${fileUuid}`;
+      // Generate download link - use request host if APP_URL not set
+      const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+      const downloadLink = `${baseUrl}/api/files/download/${fileUuid}`;
+
+      console.log('Generated download link:', downloadLink);
 
       // Send email if receiver email is provided
       let emailSent = false;
@@ -66,7 +69,7 @@ class FileController {
 
     } catch (error) {
       console.error('Upload error:', error);
-      
+
       // Clean up uploaded file if database save failed
       if (req.file && req.file.path) {
         try {
@@ -75,7 +78,7 @@ class FileController {
           console.error('Error deleting uploaded file:', unlinkError);
         }
       }
-      
+
       res.status(500).json({ error: 'Upload failed' });
     }
   }
@@ -84,16 +87,16 @@ class FileController {
   async downloadFile(req, res) {
     try {
       const { uuid } = req.params;
-      
+
       const file = await File.findOne({ uuid, isActive: true });
-      
+
       if (!file) {
         return res.status(404).json({ error: 'File not found' });
       }
 
       // Check if file is expired
       if (file.isExpired) {
-        return res.status(410).json({ 
+        return res.status(410).json({
           error: 'File has expired',
           expiredAt: file.expiryTime
         });
@@ -113,7 +116,7 @@ class FileController {
         userAgent: req.get('User-Agent'),
         userId: req.user ? req.user._id : null
       });
-      
+
       await downloadLog.save();
 
       // Increment download count
@@ -138,11 +141,11 @@ class FileController {
   async getFileInfo(req, res) {
     try {
       const { uuid } = req.params;
-      
+
       const file = await File.findOne({ uuid, isActive: true })
         .select('-filePath -createdBy')
         .lean();
-      
+
       if (!file) {
         return res.status(404).json({ error: 'File not found' });
       }
@@ -169,19 +172,19 @@ class FileController {
       const limit = parseInt(req.query.limit) || 10;
       const skip = (page - 1) * limit;
 
-      const files = await File.find({ 
+      const files = await File.find({
         createdBy: req.user._id,
-        isActive: true 
+        isActive: true
       })
-      .select('-filePath')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean();
+        .select('-filePath')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean();
 
-      const total = await File.countDocuments({ 
+      const total = await File.countDocuments({
         createdBy: req.user._id,
-        isActive: true 
+        isActive: true
       });
 
       // Add computed fields
@@ -213,13 +216,13 @@ class FileController {
   async deleteFile(req, res) {
     try {
       const { uuid } = req.params;
-      
-      const file = await File.findOne({ 
-        uuid, 
+
+      const file = await File.findOne({
+        uuid,
         createdBy: req.user._id,
-        isActive: true 
+        isActive: true
       });
-      
+
       if (!file) {
         return res.status(404).json({ error: 'File not found' });
       }
